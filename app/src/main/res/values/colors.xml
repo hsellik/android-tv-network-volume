@@ -17,4 +17,11 @@
     <color name="overlay_text_shadow">#B3000000</color>
     <color name="overlay_bar_track">#33FFFFFF</color>
     <color name="overlay_bar_fill">#F2FFFFFF</color>
+    <!-- Receiver menu: a cool near-black glass panel; the lighter fill is for when the system blurs behind it -->
+    <color name="menu_panel_solid">#D1111318</color>
+    <color name="menu_panel_glass">#8C14161C</color>
+    <color name="menu_panel_stroke">#1FFFFFFF</color>
+    <color name="menu_label">#C7FFFFFF</color>
+    <color name="menu_row_selected_fill">#24FFFFFF</color>
+    <color name="menu_row_selected_stroke">#B3FFFFFF</color>
 </resources>

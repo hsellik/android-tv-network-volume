@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -11,6 +12,10 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -57,6 +62,49 @@ final class YamahaReceiverClient {
         HTTP_EXECUTOR.execute(() -> sendHttpGet("/main/setMute?enable=" + isMuted));
     }
 
+    void setPowerOn(boolean isPoweredOn, Consumer<Integer> responseCodeCallback) {
+        sendCommand("/main/setPower?power=" + (isPoweredOn ? "on" : "standby"), responseCodeCallback);
+    }
+
+    void setExtraBass(boolean isEnabled, Consumer<Integer> responseCodeCallback) {
+        sendCommand("/main/setExtraBass?enable=" + isEnabled, responseCodeCallback);
+    }
+
+    void setEnhancer(boolean isEnabled, Consumer<Integer> responseCodeCallback) {
+        sendCommand("/main/setEnhancer?enable=" + isEnabled, responseCodeCallback);
+    }
+
+    /** Sets tone-control bass (0.5 dB units); treble stays as it is. Forces manual mode, the only mode where bass applies. */
+    void setBass(int bassUnits, Consumer<Integer> responseCodeCallback) {
+        sendCommand("/main/setToneControl?mode=manual&bass=" + bassUnits, responseCodeCallback);
+    }
+
+    void setSoundProgram(String soundProgramId, Consumer<Integer> responseCodeCallback) {
+        sendCommand("/main/setSoundProgram?program=" + soundProgramId, responseCodeCallback);
+    }
+
+    void setInput(String inputId, Consumer<Integer> responseCodeCallback) {
+        sendCommand("/main/setInput?input=" + inputId, responseCodeCallback);
+    }
+
+    /**
+     * Reads the receiver's sound-program and input lists with their display names. The callback
+     * always receives usable capabilities: the built-in list when the receiver did not answer.
+     */
+    void fetchCapabilities(Consumer<ReceiverCapabilities> capabilitiesCallback) {
+        HTTP_EXECUTOR.execute(() -> {
+            ReceiverCapabilities capabilities = parseCapabilities(sendHttpGet("/system/getFeatures"), sendHttpGet("/system/getNameText"));
+            MAIN_THREAD_HANDLER.post(() -> capabilitiesCallback.accept(capabilities));
+        });
+    }
+
+    private void sendCommand(String apiPath, Consumer<Integer> responseCodeCallback) {
+        HTTP_EXECUTOR.execute(() -> {
+            int responseCode = parseResponseCode(sendHttpGet(apiPath));
+            MAIN_THREAD_HANDLER.post(() -> responseCodeCallback.accept(responseCode));
+        });
+    }
+
     /** Fetches the main-zone status; the callback receives null when the receiver did not answer. */
     void fetchStatus(Consumer<ReceiverStatus> statusCallback) {
         HTTP_EXECUTOR.execute(() -> {
@@ -74,14 +122,69 @@ final class YamahaReceiverClient {
         if (responseBody == null) return null;
         try {
             JSONObject statusJson = new JSONObject(responseBody);
+            JSONObject toneControlJson = statusJson.optJSONObject("tone_control");
             return new ReceiverStatus(
                     statusJson.optInt("volume", -1),
                     statusJson.optBoolean("mute", false),
-                    "on".equals(statusJson.optString("power", "on")));
+                    "on".equals(statusJson.optString("power", "on")),
+                    statusJson.optString("input", ""),
+                    statusJson.optString("sound_program", ""),
+                    statusJson.optBoolean("extra_bass", false),
+                    statusJson.optBoolean("enhancer", false),
+                    toneControlJson != null ? toneControlJson.optInt("bass", 0) : 0);
         } catch (Exception parseException) {
             Log.w(Logging.TAG, "Unreadable status reply: " + parseException.getMessage());
             return null;
         }
+    }
+
+    private static ReceiverCapabilities parseCapabilities(String featuresBody, String nameTextBody) {
+        if (featuresBody == null) {
+            Log.w(Logging.TAG, "No feature list from the receiver, using the built-in one");
+            return ReceiverCapabilities.builtIn();
+        }
+        try {
+            List<String> soundProgramIds = null;
+            List<String> inputIds = null;
+            Integer bassMinUnits = null;
+            Integer bassMaxUnits = null;
+            JSONArray zones = new JSONObject(featuresBody).optJSONArray("zone");
+            for (int i = 0; zones != null && i < zones.length(); i++) {
+                JSONObject zone = zones.getJSONObject(i);
+                if (!"main".equals(zone.optString("id"))) continue;
+                soundProgramIds = toStringList(zone.optJSONArray("sound_program_list"));
+                inputIds = toStringList(zone.optJSONArray("input_list"));
+                JSONArray rangeSteps = zone.optJSONArray("range_step");
+                for (int j = 0; rangeSteps != null && j < rangeSteps.length(); j++) {
+                    JSONObject rangeStep = rangeSteps.getJSONObject(j);
+                    if (!"tone_control".equals(rangeStep.optString("id"))) continue;
+                    bassMinUnits = rangeStep.optInt("min", ReceiverCapabilities.DEFAULT_BASS_MIN_UNITS);
+                    bassMaxUnits = rangeStep.optInt("max", ReceiverCapabilities.DEFAULT_BASS_MAX_UNITS);
+                }
+            }
+            Map<String, String> displayNames = new HashMap<>();
+            if (nameTextBody != null) {
+                JSONObject names = new JSONObject(nameTextBody);
+                for (String listKey : new String[] {"input_list", "sound_program_list"}) {
+                    JSONArray entries = names.optJSONArray(listKey);
+                    for (int i = 0; entries != null && i < entries.length(); i++) {
+                        JSONObject entry = entries.getJSONObject(i);
+                        displayNames.put(entry.optString("id"), entry.optString("text"));
+                    }
+                }
+            }
+            return ReceiverCapabilities.build(soundProgramIds, inputIds, displayNames, bassMinUnits, bassMaxUnits);
+        } catch (Exception parseException) {
+            Log.w(Logging.TAG, "Unreadable feature list: " + parseException.getMessage());
+            return ReceiverCapabilities.builtIn();
+        }
+    }
+
+    private static List<String> toStringList(JSONArray jsonArray) {
+        if (jsonArray == null) return null;
+        List<String> values = new ArrayList<>();
+        for (int i = 0; i < jsonArray.length(); i++) values.add(jsonArray.optString(i));
+        return values;
     }
 
     private static int parseResponseCode(String responseBody) {

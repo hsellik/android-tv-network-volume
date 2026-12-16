@@ -52,6 +52,12 @@ screen is the receiver's own, confirmed by the receiver itself.
   value and are ignored.
 - The receiver confirms every change over the network within milliseconds. A delayed read-back
   catches anything missed.
+- The menu is opened by a double press of Mute, not by a dedicated remote key, because seeing
+  other keys would need the accessibility key filter, and while any app filters keys Android's TV
+  key policy consumes each volume key-down before the input dispatcher can start auto-repeat: a
+  held volume key then moves one step. Mute is the one key whose presses the app can see without
+  filtering, as mute changes. The filter is switched on only while the menu is open, for the D-pad
+  and Back, and off again when it closes.
 
 ## Setup
 
@@ -81,6 +87,9 @@ After reinstalling the app, switch it off and on again in accessibility settings
 
 - Volume keys: 1 dB per press. Holding repeats about 10 times a second.
 - Mute key: mutes the TV output and the receiver.
+- Press Mute twice quickly: opens the receiver menu bottom-right (receiver power, bass,
+  Extra Bass, Enhancer, sound program, input). Up/Down selects a row, Left/Right or OK changes it, Back closes
+  it; it also closes by itself after a few seconds, or when a volume key is pressed.
 - The level badge appears bottom-left when you press a volume key. If the receiver is in standby it
   shows "Off" bottom-right instead.
 - If the TV is set to its own speakers, the app stays out of the way and the volume keys work as normal.

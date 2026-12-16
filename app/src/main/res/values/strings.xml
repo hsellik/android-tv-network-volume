@@ -1,12 +1,24 @@
 <resources>
     <string name="app_name">Network Volume</string>
-    <string name="service_description">Sets the receiver\'s volume over the network from the TV remote\'s volume keys and shows the real level on screen.</string>
+    <string name="service_description">Sets the receiver\'s volume over the network from the TV remote\'s volume keys, shows the real level on screen, and opens a receiver menu on a double press of Mute.</string>
 
     <!-- On-screen level badge -->
     <string name="overlay_caption">RECEIVER</string>
     <string name="overlay_unit_db">dB</string>
     <string name="overlay_muted">Muted</string>
     <string name="overlay_receiver_off">Off</string>
+
+    <!-- Receiver menu (Mute double press) -->
+    <string name="menu_row_power">Receiver</string>
+    <string name="menu_row_bass">Bass</string>
+    <string name="menu_row_extra_bass">Extra Bass</string>
+    <string name="menu_row_enhancer">Enhancer</string>
+    <string name="menu_row_sound_program">Sound program</string>
+    <string name="menu_row_input">Input</string>
+    <string name="menu_value_on">On</string>
+    <string name="menu_value_off">Off</string>
+    <string name="menu_value_standby">Standby</string>
+    <string name="menu_value_pending">…</string>
 
     <!-- Settings screen -->
     <string name="banner_cec_off">TV\'s HDMI-CEC volume control is off ✓  this app controls the receiver</string>

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- packageNames limits the (unused) event stream to this app so the system delivers almost nothing.
-     See NetworkVolumeAccessibilityService for what the service is for. -->
+     See NetworkVolumeAccessibilityService for what the service is for.
+     canRequestFilterKeyEvents is only the capability: the flag that actually filters keys is set at
+     runtime while the receiver menu is open, because a registered key filter breaks volume hold-to-repeat. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:packageNames="com.hendrig.networkvolume"
+    android:canRequestFilterKeyEvents="true"
     android:description="@string/service_description" />

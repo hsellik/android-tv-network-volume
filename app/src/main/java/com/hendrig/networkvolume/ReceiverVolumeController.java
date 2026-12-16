@@ -128,7 +128,11 @@ final class ReceiverVolumeController {
         scheduleReceiverStatusVerification();
     }
 
-    void onReceiverEvent(Integer volumeUnits, Boolean isMuted, Boolean isPoweredOn) {
+    void onReceiverEvent(ReceiverEvent event) {
+        Integer volumeUnits = event.volumeUnits;
+        Boolean isMuted = event.isMuted;
+        Boolean isPoweredOn = event.isPoweredOn;
+        if (volumeUnits == null && isMuted == null && isPoweredOn == null) return; // a change the menu handles
         if (isPoweredOn != null && isPoweredOn != isReceiverOn) {
             isReceiverOn = isPoweredOn;
             Log.i(Logging.TAG, isReceiverOn ? "Receiver on, resuming" : "Receiver off, standing back");

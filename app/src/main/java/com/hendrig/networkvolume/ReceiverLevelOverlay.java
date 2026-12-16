@@ -49,10 +49,17 @@ final class ReceiverLevelOverlay {
     private ImageView volumeIconView;
     private boolean isHideAnimationRunning;
     private boolean isShownAtBottomRight;
+    private boolean isSuppressed;
 
     ReceiverLevelOverlay(Context context) {
         this.context = context;
         this.windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
+    }
+
+    /** While suppressed (the receiver menu is open) the badge stays hidden; level changes still reach the receiver. */
+    void setSuppressed(boolean isSuppressed) {
+        this.isSuppressed = isSuppressed;
+        if (isSuppressed) fadeOut();
     }
 
     void showReceiverLevel(int volumeUnits, boolean isMuted) {
@@ -97,6 +104,7 @@ final class ReceiverLevelOverlay {
     }
 
     private void showBadge(String levelText, String unitText, double levelDb, boolean isDimmed, boolean showAtBottomRight) {
+        if (isSuppressed) return;
         boolean isNewlyAttached = rootFrame == null;
         if (isNewlyAttached && !attachBadgeToWindow()) return;
         if (showAtBottomRight != isShownAtBottomRight) {

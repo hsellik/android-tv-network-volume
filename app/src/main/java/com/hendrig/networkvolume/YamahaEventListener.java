@@ -20,9 +20,8 @@ final class YamahaEventListener {
     private static final long SOCKET_RETRY_DELAY_MS = 3000;
     private static final int RECEIVE_BUFFER_BYTES = 2048;             // receiver events are a few hundred bytes
 
-    /** Fields are null when the event did not contain them. */
     interface ReceiverEventCallback {
-        void onReceiverEvent(Integer volumeUnits, Boolean isMuted, Boolean isPoweredOn);
+        void onReceiverEvent(ReceiverEvent event);
     }
 
     private final YamahaReceiverClient receiverClient;
@@ -85,11 +84,19 @@ final class YamahaEventListener {
         try {
             JSONObject mainZoneJson = new JSONObject(eventJson).optJSONObject("main");
             if (mainZoneJson == null) return;
-            Integer volumeUnits = mainZoneJson.has("volume") ? mainZoneJson.getInt("volume") : null;
-            Boolean isMuted = mainZoneJson.has("mute") ? mainZoneJson.getBoolean("mute") : null;
-            Boolean isPoweredOn = mainZoneJson.has("power") ? "on".equals(mainZoneJson.getString("power")) : null;
-            if (volumeUnits == null && isMuted == null && isPoweredOn == null) return;
-            mainThreadHandler.post(() -> eventCallback.onReceiverEvent(volumeUnits, isMuted, isPoweredOn));
+            JSONObject toneControlJson = mainZoneJson.optJSONObject("tone_control");
+            ReceiverEvent event = new ReceiverEvent(
+                    mainZoneJson.has("volume") ? mainZoneJson.getInt("volume") : null,
+                    mainZoneJson.has("mute") ? mainZoneJson.getBoolean("mute") : null,
+                    mainZoneJson.has("power") ? "on".equals(mainZoneJson.getString("power")) : null,
+                    mainZoneJson.has("input") ? mainZoneJson.getString("input") : null,
+                    mainZoneJson.has("sound_program") ? mainZoneJson.getString("sound_program") : null,
+                    mainZoneJson.has("extra_bass") ? mainZoneJson.getBoolean("extra_bass") : null,
+                    mainZoneJson.has("enhancer") ? mainZoneJson.getBoolean("enhancer") : null,
+                    toneControlJson != null && toneControlJson.has("bass") ? toneControlJson.getInt("bass") : null,
+                    mainZoneJson.optBoolean("status_updated", false));
+            if (event.isEmpty()) return;
+            mainThreadHandler.post(() -> eventCallback.onReceiverEvent(event));
         } catch (Exception parseException) {
             Log.w(Logging.TAG, "Unreadable receiver event: " + parseException.getMessage());
         }
